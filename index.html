@@ -1,0 +1,87 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THEPVOLT AI COMMAND CENTER</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080d18;color:#edf3ff;font-family:Arial,sans-serif}
+header{padding:22px;background:#111c30;border-bottom:1px solid #263750}
+h1{font-size:22px;color:#58b9ff;margin:0}
+header p{color:#9aabc4;font-size:13px}
+main{padding:16px;max-width:800px;margin:auto}
+.panel{background:#111c30;border:1px solid #293c59;border-radius:14px;padding:16px;margin-bottom:16px}
+h2{font-size:17px;margin-top:0}
+.agents{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.agent{background:#192943;color:white;border:1px solid #345071;padding:14px;border-radius:12px;text-align:left;font-size:14px}
+.agent.active{border:2px solid #42b8ff;background:#203c5d}
+.agent small{display:block;color:#a9bad0;margin-top:6px}
+textarea{width:100%;background:#080f1c;color:white;border:1px solid #344963;border-radius:10px;padding:13px;min-height:120px;font-size:15px}
+button{cursor:pointer}
+.action{background:#087fc9;color:white;border:0;border-radius:9px;padding:13px;width:100%;font-weight:bold;margin-top:10px}
+.result{white-space:pre-wrap;line-height:1.6;color:#c8d9ef;font-size:14px}
+footer{text-align:center;color:#657992;font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<header>
+<h1>⚡ THEPVOLT AI</h1>
+<p>PERSONAL MULTI-AGENT COMMAND CENTER</p>
+</header>
+<main>
+<div class="panel">
+<h2>🤖 เลือก AI ผู้เชี่ยวชาญ</h2>
+<div class="agents" id="agents"></div>
+</div>
+
+<div class="panel">
+<h2>💬 ส่งคำสั่งให้ AI</h2>
+<textarea id="question" placeholder="พิมพ์สิ่งที่ต้องการให้ AI ช่วย..."></textarea>
+<button class="action" onclick="generate()">สร้างคำสั่ง AI</button>
+</div>
+
+<div class="panel">
+<h2>📋 คำสั่งพร้อมใช้งาน</h2>
+<div class="result" id="result">เลือก AI และพิมพ์คำถามของคุณ</div>
+<button class="action" onclick="copyResult()">คัดลอกคำสั่ง</button>
+</div>
+</main>
+<footer>THEPVOLT SUNENERGY | AI COMMAND CENTER</footer>
+
+<script>
+const agents=[
+{name:"👑 Manager",desc:"ผู้บัญชาการและวางแผน",role:"คุณคือ AI ผู้บัญชาการ มีหน้าที่วิเคราะห์ปัญหา วางแผน ประสานงานผู้เชี่ยวชาญ และสรุปคำตอบที่ดีที่สุด"},
+{name:"⚡ Electrical",desc:"ผู้เชี่ยวชาญระบบไฟฟ้า",role:"คุณคือวิศวกรผู้เชี่ยวชาญระบบไฟฟ้า อธิบายตามหลักวิศวกรรม มาตรฐาน วสท. และการไฟฟ้า พร้อมตัวอย่าง"},
+{name:"☀️ Solar",desc:"ผู้เชี่ยวชาญโซลาร์เซลล์",role:"คุณคือผู้เชี่ยวชาญโซลาร์เซลล์ วิเคราะห์ PV Inverter Battery ระบบ Hybrid และการติดตั้ง"},
+{name:"💻 Technology",desc:"เทคโนโลยีและ AI",role:"คุณคือผู้เชี่ยวชาญเทคโนโลยี ซอฟต์แวร์ AI ระบบอัตโนมัติ และการพัฒนาโปรแกรม"},
+{name:"📈 Business",desc:"ธุรกิจและการเงิน",role:"คุณคือที่ปรึกษาธุรกิจ วิเคราะห์ต้นทุน กำไร การตลาด การขาย และกลยุทธ์การเติบโต"}
+];
+let selected=0;
+function render(){
+document.getElementById("agents").innerHTML=agents.map((a,i)=>
+`<button class="agent ${i===selected?'active':''}" onclick="selectAgent(${i})">${a.name}<small>${a.desc}</small></button>`
+).join("");
+}
+function selectAgent(i){selected=i;render();}
+function generate(){
+const q=document.getElementById("question").value.trim();
+if(!q){alert("กรุณาพิมพ์คำถามก่อน");return;}
+document.getElementById("result").textContent=
+agents[selected].role+
+"\n\nหน้าที่: วิเคราะห์คำถามและให้คำตอบอย่างละเอียด ถูกต้อง และนำไปใช้งานได้จริง"+
+"\n\nคำถามจากผู้ใช้:\n"+q+
+"\n\nหากข้อมูลไม่เพียงพอ ให้แจ้งสิ่งที่ต้องตรวจสอบ ห้ามแต่งข้อมูลขึ้นเอง";
+}
+function copyResult(){
+const t=document.getElementById("result").textContent;
+if(!t||t==="เลือก AI และพิมพ์คำถามของคุณ"){alert("กรุณาสร้างคำสั่งก่อน");return;}
+if(navigator.clipboard){
+navigator.clipboard.writeText(t).then(()=>alert("คัดลอกแล้ว! นำไปวางใน AI ได้เลย")).catch(()=>alert("ไม่สามารถคัดลอกได้"));
+}else{alert("เบราว์เซอร์ไม่รองรับการคัดลอก");}
+}
+render();
+</script>
+</body>
+</html>
