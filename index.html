@@ -4,84 +4,100 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>THEPVOLT AI COMMAND CENTER</title>
+<title>S.M.N.D PROJECT TRACKER | THEPVOLT</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#080d18;color:#edf3ff;font-family:Arial,sans-serif}
-header{padding:22px;background:#111c30;border-bottom:1px solid #263750}
-h1{font-size:22px;color:#58b9ff;margin:0}
-header p{color:#9aabc4;font-size:13px}
-main{padding:16px;max-width:800px;margin:auto}
-.panel{background:#111c30;border:1px solid #293c59;border-radius:14px;padding:16px;margin-bottom:16px}
-h2{font-size:17px;margin-top:0}
-.agents{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.agent{background:#192943;color:white;border:1px solid #345071;padding:14px;border-radius:12px;text-align:left;font-size:14px}
-.agent.active{border:2px solid #42b8ff;background:#203c5d}
-.agent small{display:block;color:#a9bad0;margin-top:6px}
-textarea{width:100%;background:#080f1c;color:white;border:1px solid #344963;border-radius:10px;padding:13px;min-height:120px;font-size:15px}
-button{cursor:pointer}
-.action{background:#087fc9;color:white;border:0;border-radius:9px;padding:13px;width:100%;font-weight:bold;margin-top:10px}
-.result{white-space:pre-wrap;line-height:1.6;color:#c8d9ef;font-size:14px}
-footer{text-align:center;color:#657992;font-size:12px;padding:20px}
+body{margin:0;background:#0b1220;color:#fff;font-family:Arial,sans-serif;padding:20px}
+header{text-align:center;padding:25px 10px;border-bottom:1px solid #c5a45c}
+h1{color:#d6b66d;margin:0;font-size:25px}
+header p{color:#aaa}
+.container{max-width:900px;margin:25px auto}
+.card{background:#172337;padding:20px;border-radius:14px;margin:15px 0}
+input,textarea,button{width:100%;padding:12px;margin:7px 0;border-radius:8px;border:1px solid #34445d;font-size:15px}
+input,textarea{background:#0b1220;color:white}
+button{background:#c5a45c;color:#111;font-weight:bold;border:0;cursor:pointer}
+.project{border:1px solid #34445d;padding:16px;border-radius:12px;margin:15px 0}
+.progress{height:12px;background:#34445d;border-radius:20px;overflow:hidden}
+.bar{height:100%;background:#d6b66d}
+small{color:#aaa}
+img{max-width:100%;border-radius:8px;margin-top:10px}
 </style>
 </head>
 <body>
 <header>
-<h1>⚡ THEPVOLT AI</h1>
-<p>PERSONAL MULTI-AGENT COMMAND CENTER</p>
+<h1>S.M.N.D PROJECT TRACKER</h1>
+<p>BY: THEPVOLT</p>
 </header>
-<main>
-<div class="panel">
-<h2>🤖 เลือก AI ผู้เชี่ยวชาญ</h2>
-<div class="agents" id="agents"></div>
+
+<div class="container">
+<div class="card">
+<h2>+ เพิ่มโครงการใหม่</h2>
+<input id="name" placeholder="ชื่อโครงการ">
+<textarea id="description" placeholder="รายละเอียดโครงการ"></textarea>
+<label>รูปภาพโครงการ</label>
+<input type="file" id="photo" accept="image/*">
+<button onclick="addProject()">เพิ่มโครงการ</button>
 </div>
 
-<div class="panel">
-<h2>💬 ส่งคำสั่งให้ AI</h2>
-<textarea id="question" placeholder="พิมพ์สิ่งที่ต้องการให้ AI ช่วย..."></textarea>
-<button class="action" onclick="generate()">สร้างคำสั่ง AI</button>
+<h2>รายการโครงการ</h2>
+<div id="projects">กำลังโหลดข้อมูล...</div>
 </div>
-
-<div class="panel">
-<h2>📋 คำสั่งพร้อมใช้งาน</h2>
-<div class="result" id="result">เลือก AI และพิมพ์คำถามของคุณ</div>
-<button class="action" onclick="copyResult()">คัดลอกคำสั่ง</button>
-</div>
-</main>
-<footer>THEPVOLT SUNENERGY | AI COMMAND CENTER</footer>
 
 <script>
-const agents=[
-{name:"👑 Manager",desc:"ผู้บัญชาการและวางแผน",role:"คุณคือ AI ผู้บัญชาการ มีหน้าที่วิเคราะห์ปัญหา วางแผน ประสานงานผู้เชี่ยวชาญ และสรุปคำตอบที่ดีที่สุด"},
-{name:"⚡ Electrical",desc:"ผู้เชี่ยวชาญระบบไฟฟ้า",role:"คุณคือวิศวกรผู้เชี่ยวชาญระบบไฟฟ้า อธิบายตามหลักวิศวกรรม มาตรฐาน วสท. และการไฟฟ้า พร้อมตัวอย่าง"},
-{name:"☀️ Solar",desc:"ผู้เชี่ยวชาญโซลาร์เซลล์",role:"คุณคือผู้เชี่ยวชาญโซลาร์เซลล์ วิเคราะห์ PV Inverter Battery ระบบ Hybrid และการติดตั้ง"},
-{name:"💻 Technology",desc:"เทคโนโลยีและ AI",role:"คุณคือผู้เชี่ยวชาญเทคโนโลยี ซอฟต์แวร์ AI ระบบอัตโนมัติ และการพัฒนาโปรแกรม"},
-{name:"📈 Business",desc:"ธุรกิจและการเงิน",role:"คุณคือที่ปรึกษาธุรกิจ วิเคราะห์ต้นทุน กำไร การตลาด การขาย และกลยุทธ์การเติบโต"}
-];
-let selected=0;
-function render(){
-document.getElementById("agents").innerHTML=agents.map((a,i)=>
-`<button class="agent ${i===selected?'active':''}" onclick="selectAgent(${i})">${a.name}<small>${a.desc}</small></button>`
-).join("");
+const SUPABASE_URL = "https://cesjiqfarfjexwruhjrx.supabase.co";
+const SUPABASE_KEY = "sb_publishable_yeV2p8H06hvoQJwBnik_EQ_uoRHN-we";
+const db = supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+async function loadProjects(){
+const {data,error}=await db.from('projects').select('*').order('created_at',{ascending:false});
+if(error){document.getElementById('projects').innerText=error.message;return;}
+document.getElementById('projects').innerHTML='';
+data.forEach(p=>{
+const div=document.createElement('div');
+div.className='project';
+div.innerHTML=`
+<h3>${escapeHTML(p.name)}</h3>
+<p>${escapeHTML(p.description||'')}</p>
+${p.photo_url?`<img src="${escapeHTML(p.photo_url)}">`:''}
+<p>ความคืบหน้า: ${p.progress}%</p>
+<div class="progress"><div class="bar" style="width:${p.progress}%"></div></div>
+<input type="number" min="0" max="100" value="${p.progress}" id="progress-${p.id}">
+<button onclick="updateProgress('${p.id}')">อัปเดตความคืบหน้า</button>
+<p><small>${escapeHTML(p.status||'กำลังดำเนินการ')}</small></p>`;
+document.getElementById('projects').appendChild(div);
+});
 }
-function selectAgent(i){selected=i;render();}
-function generate(){
-const q=document.getElementById("question").value.trim();
-if(!q){alert("กรุณาพิมพ์คำถามก่อน");return;}
-document.getElementById("result").textContent=
-agents[selected].role+
-"\n\nหน้าที่: วิเคราะห์คำถามและให้คำตอบอย่างละเอียด ถูกต้อง และนำไปใช้งานได้จริง"+
-"\n\nคำถามจากผู้ใช้:\n"+q+
-"\n\nหากข้อมูลไม่เพียงพอ ให้แจ้งสิ่งที่ต้องตรวจสอบ ห้ามแต่งข้อมูลขึ้นเอง";
+function escapeHTML(value){
+return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-function copyResult(){
-const t=document.getElementById("result").textContent;
-if(!t||t==="เลือก AI และพิมพ์คำถามของคุณ"){alert("กรุณาสร้างคำสั่งก่อน");return;}
-if(navigator.clipboard){
-navigator.clipboard.writeText(t).then(()=>alert("คัดลอกแล้ว! นำไปวางใน AI ได้เลย")).catch(()=>alert("ไม่สามารถคัดลอกได้"));
-}else{alert("เบราว์เซอร์ไม่รองรับการคัดลอก");}
+async function addProject(){
+const name=document.getElementById('name').value.trim();
+const description=document.getElementById('description').value.trim();
+const file=document.getElementById('photo').files[0];
+if(!name){alert('กรุณาใส่ชื่อโครงการ');return;}
+let photo_url='';
+if(file){
+const path=Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+const {error}=await db.storage.from('project-photos').upload(path,file);
+if(error){alert('อัปโหลดรูปไม่สำเร็จ: '+error.message);return;}
+photo_url=db.storage.from('project-photos').getPublicUrl(path).data.publicUrl;
 }
-render();
+const {error}=await db.from('projects').insert([{name,description,photo_url}]);
+if(error){alert(error.message);return;}
+document.getElementById('name').value='';
+document.getElementById('description').value='';
+document.getElementById('photo').value='';
+loadProjects();
+}
+async function updateProgress(id){
+const value=Number(document.getElementById('progress-'+id).value);
+if(!Number.isInteger(value)||value<0||value>100){alert('กรอก 0-100 เท่านั้น');return;}
+const {error}=await db.from('projects').update({progress:value,updated_at:new Date().toISOString()}).eq('id',id);
+if(error){alert(error.message);return;}
+loadProjects();
+}
+loadProjects();
 </script>
 </body>
 </html>
