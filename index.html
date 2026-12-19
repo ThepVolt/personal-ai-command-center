@@ -3,25 +3,27 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>S.M.N.D PROJECT TRACKER | THEPVOLT</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S.M.N.D PROJECT TRACKER</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0b1220;color:#fff;font-family:Arial,sans-serif;padding:20px}
-header{text-align:center;padding:25px 10px;border-bottom:1px solid #c5a45c}
-h1{color:#d6b66d;margin:0;font-size:25px}
-header p{color:#aaa}
-.container{max-width:900px;margin:25px auto}
-.card{background:#172337;padding:20px;border-radius:14px;margin:15px 0}
-input,textarea,button{width:100%;padding:12px;margin:7px 0;border-radius:8px;border:1px solid #34445d;font-size:15px}
-input,textarea{background:#0b1220;color:white}
-button{background:#c5a45c;color:#111;font-weight:bold;border:0;cursor:pointer}
-.project{border:1px solid #34445d;padding:16px;border-radius:12px;margin:15px 0}
-.progress{height:12px;background:#34445d;border-radius:20px;overflow:hidden}
-.bar{height:100%;background:#d6b66d}
-small{color:#aaa}
-img{max-width:100%;border-radius:8px;margin-top:10px}
+body{margin:0;background:#f1f5f9;font-family:Arial,sans-serif;color:#17263c}
+header{background:#101f38;color:#fff;padding:24px 16px;text-align:center;border-bottom:4px solid #d5a63d}
+h1{font-size:23px;margin:0}
+header p{color:#e8bd60;margin:8px 0}
+main{max-width:900px;margin:auto;padding:15px}
+.card{background:white;padding:18px;border-radius:14px;margin-bottom:16px;box-shadow:0 2px 8px #0001}
+input,textarea,select,button{font:inherit;width:100%;padding:12px;border-radius:8px;margin:5px 0}
+input,textarea,select{border:1px solid #cbd5e1}
+button{background:#17375e;color:white;border:0;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+.gold{background:#d5a63d;color:#17263c}
+.bar{height:12px;background:#e2e8f0;border-radius:20px;overflow:hidden}
+.fill{height:100%;background:#16a34a}
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gallery img{width:100%;height:110px;object-fit:cover;border-radius:8px}
+small{color:#64748b}
 </style>
 </head>
 <body>
@@ -29,75 +31,125 @@ img{max-width:100%;border-radius:8px;margin-top:10px}
 <h1>S.M.N.D PROJECT TRACKER</h1>
 <p>BY: THEPVOLT</p>
 </header>
-
-<div class="container">
-<div class="card">
-<h2>+ เพิ่มโครงการใหม่</h2>
+<main>
+<section class="card">
+<h2>เพิ่มโครงการใหม่</h2>
 <input id="name" placeholder="ชื่อโครงการ">
-<textarea id="description" placeholder="รายละเอียดโครงการ"></textarea>
-<label>รูปภาพโครงการ</label>
-<input type="file" id="photo" accept="image/*">
-<button onclick="addProject()">เพิ่มโครงการ</button>
-</div>
-
-<h2>รายการโครงการ</h2>
-<div id="projects">กำลังโหลดข้อมูล...</div>
-</div>
-
+<textarea id="description" placeholder="รายละเอียดงาน"></textarea>
+<button class="gold" id="add">+ เพิ่มโครงการ</button>
+</section>
+<section class="card">
+<h2>โครงการทั้งหมด</h2>
+<button id="refresh">รีเฟรชข้อมูล</button>
+<div id="projects"></div>
+</section>
+</main>
 <script>
-const SUPABASE_URL = "https://cesjiqfarfjexwruhjrx.supabase.co";
-const SUPABASE_KEY = "sb_publishable_yeV2p8H06hvoQJwBnik_EQ_uoRHN-we";
-const db = supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-
-async function loadProjects(){
-const {data,error}=await db.from('projects').select('*').order('created_at',{ascending:false});
-if(error){document.getElementById('projects').innerText=error.message;return;}
-document.getElementById('projects').innerHTML='';
-data.forEach(p=>{
-const div=document.createElement('div');
-div.className='project';
-div.innerHTML=`
-<h3>${escapeHTML(p.name)}</h3>
-<p>${escapeHTML(p.description||'')}</p>
-${p.photo_url?`<img src="${escapeHTML(p.photo_url)}">`:''}
-<p>ความคืบหน้า: ${p.progress}%</p>
-<div class="progress"><div class="bar" style="width:${p.progress}%"></div></div>
-<input type="number" min="0" max="100" value="${p.progress}" id="progress-${p.id}">
-<button onclick="updateProgress('${p.id}')">อัปเดตความคืบหน้า</button>
-<p><small>${escapeHTML(p.status||'กำลังดำเนินการ')}</small></p>`;
-document.getElementById('projects').appendChild(div);
+const db = supabase.createClient(
+"https://cesjiqfarfjexwruhjrx.supabase.co",
+"sb_publishable_yeV2p8H06hvoQJwBnik_EQ_uoRHN-we"
+);
+const bucket="project-photos";
+const $=id=>document.getElementById(id);
+function el(tag,txt){
+ const e=document.createElement(tag);
+ if(txt!==undefined)e.textContent=txt;
+ return e;
+}
+async function run(fn){
+ try{await fn()}catch(e){alert(e.message||"เกิดข้อผิดพลาด")}
+}
+async function check(result){
+ if(result.error)throw result.error;
+ return result.data;
+}
+$("add").onclick=()=>run(async()=>{
+ const name=$("name").value.trim();
+ if(!name)throw Error("กรุณาใส่ชื่อโครงการ");
+ await check(await db.from("projects").insert({
+ name,description:$("description").value,
+ progress:0,status:"กำลังดำเนินงาน"
+ }));
+ $("name").value="";
+ $("description").value="";
+ await load();
 });
+async function photos(id,container){
+ container.replaceChildren();
+ const files=await check(await db.storage.from(bucket)
+ .list(id,{limit:1000}));
+ for(const f of files){
+ if(!f.id)continue;
+ const url=db.storage.from(bucket)
+ .getPublicUrl(id+"/"+f.name).data.publicUrl;
+ const a=el("a");
+ a.href=url;a.target="_blank";a.rel="noopener";
+ const img=el("img");img.src=url;img.loading="lazy";
+ a.append(img);container.append(a);
+ }
+ if(!container.children.length)
+ container.append(el("small","ยังไม่มีรูปภาพ"));
 }
-function escapeHTML(value){
-return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function render(p){
+ const card=el("section");card.className="card";
+ card.append(el("h2",p.name),el("p",p.description||""));
+ const percent=el("h3",p.progress+"%");
+ const bar=el("div");bar.className="bar";
+ const fill=el("div");fill.className="fill";
+ fill.style.width=p.progress+"%";bar.append(fill);
+ card.append(percent,bar,el("p",p.status||""));
+ const input=el("input");
+ input.type="number";input.min=0;input.max=100;
+ input.value=p.progress;
+ const save=el("button","บันทึกความคืบหน้า");
+ save.onclick=()=>run(async()=>{
+ const n=Number(input.value);
+ if(input.value===""||!Number.isInteger(n)||n<0||n>100)
+ throw Error("กรอก 0–100 เท่านั้น");
+ await check(await db.from("projects").update({
+ progress:n,status:n===100?"เสร็จแล้ว":"กำลังดำเนินงาน",
+ updated_at:new Date().toISOString()
+ }).eq("id",p.id));
+ await load();
+ });
+ card.append(el("p","อัปเดตเปอร์เซ็นต์งาน"),input,save);
+ const upload=el("input");upload.type="file";
+ upload.accept="image/*";upload.multiple=true;
+ const btn=el("button","อัปโหลดรูปหน้างาน");
+ btn.className="gold";
+ const gallery=el("div");gallery.className="gallery";
+ btn.onclick=()=>run(async()=>{
+ if(!upload.files.length)throw Error("เลือกรูปก่อน");
+ btn.disabled=true;
+ try{
+ for(const f of upload.files){
+ if(!f.type.startsWith("image/"))
+ throw Error("รองรับเฉพาะรูปภาพ");
+ const ext=(f.name.split(".").pop()||"jpg")
+ .replace(/[^a-zA-Z0-9]/g,"");
+ const path=p.id+"/"+crypto.randomUUID()+"."+ext;
+ await check(await db.storage.from(bucket).upload(path,f));
+ const url=db.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+ await check(await db.from("projects").update({
+ photo_url:url,updated_at:new Date().toISOString()
+ }).eq("id",p.id));
+ }
+ upload.value="";
+ }finally{btn.disabled=false;await photos(p.id,gallery)}
+ });
+ card.append(el("h3","รูปภาพหน้างาน"),upload,btn,gallery);
+ $("projects").append(card);
+ run(()=>photos(p.id,gallery));
 }
-async function addProject(){
-const name=document.getElementById('name').value.trim();
-const description=document.getElementById('description').value.trim();
-const file=document.getElementById('photo').files[0];
-if(!name){alert('กรุณาใส่ชื่อโครงการ');return;}
-let photo_url='';
-if(file){
-const path=Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-const {error}=await db.storage.from('project-photos').upload(path,file);
-if(error){alert('อัปโหลดรูปไม่สำเร็จ: '+error.message);return;}
-photo_url=db.storage.from('project-photos').getPublicUrl(path).data.publicUrl;
+async function load(){
+ const data=await check(await db.from("projects")
+ .select("*").order("updated_at",{ascending:false}));
+ $("projects").replaceChildren();
+ if(!data.length)$("projects").append(el("p","ยังไม่มีโครงการ"));
+ data.forEach(render);
 }
-const {error}=await db.from('projects').insert([{name,description,photo_url}]);
-if(error){alert(error.message);return;}
-document.getElementById('name').value='';
-document.getElementById('description').value='';
-document.getElementById('photo').value='';
-loadProjects();
-}
-async function updateProgress(id){
-const value=Number(document.getElementById('progress-'+id).value);
-if(!Number.isInteger(value)||value<0||value>100){alert('กรอก 0-100 เท่านั้น');return;}
-const {error}=await db.from('projects').update({progress:value,updated_at:new Date().toISOString()}).eq('id',id);
-if(error){alert(error.message);return;}
-loadProjects();
-}
-loadProjects();
+$("refresh").onclick=()=>run(load);
+run(load);
 </script>
 </body>
 </html>
